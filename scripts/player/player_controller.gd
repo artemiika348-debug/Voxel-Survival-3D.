@@ -13,6 +13,7 @@ var joystick := Vector2.ZERO
 var touch_look := Vector2.ZERO
 var is_crouching := false
 var camera: Camera3D
+var interactables: Array[Node3D] = []
 var attack_cooldown := 0.0
 
 func _ready() -> void:

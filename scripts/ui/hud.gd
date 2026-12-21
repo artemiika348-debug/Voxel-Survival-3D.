@@ -4,9 +4,11 @@ var player: Node
 var stats: Label
 var inventory_label: Label
 var message: Label
+var move_origin := Vector2.ZERO
+var look_last := Vector2.ZERO
 var move_touch := -1
 var move_anchor := Vector2.ZERO
-var look_last := Vector2.ZERO
+var moving := false
 
 func _ready() -> void:
     var root := Control.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); add_child(root)
