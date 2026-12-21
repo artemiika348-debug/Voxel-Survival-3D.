@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build MOBILE SURVIVAL Android APK
 
 on:
   workflow_dispatch:
@@ -11,24 +11,38 @@ on:
       - 'export_presets.cfg'
       - '.github/workflows/android-apk.yml'
 
+permissions:
+  contents: read
+
 jobs:
   export-android:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     container:
       image: barichello/godot-ci:4.4.1
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Verify Godot and Android tools
+        run: |
+          godot --version
+          test -n "$ANDROID_HOME" || test -n "$ANDROID_SDK_ROOT"
+          java -version
+
       - name: Import project
         run: godot --headless --editor --path . --quit
-      - name: Export Android APK
+
+      - name: Export Android ARM64 debug APK
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/mobile-survival.apk
+          godot --headless --path . --export-debug "Android" build/MOBILE-SURVIVAL.apk
+          test -s build/MOBILE-SURVIVAL.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: mobile-survival-android
-          path: build/mobile-survival.apk
+          name: MOBILE-SURVIVAL-Android-APK
+          path: build/MOBILE-SURVIVAL.apk
           if-no-files-found: error
           retention-days: 14
