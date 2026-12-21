@@ -1,0 +1,20 @@
+# Godot
+.godot/
+.import/
+.export/
+export.cfg
+export_presets.cfg
+# Android / build
+build/
+bin/
+*.apk
+*.aab
+*.keystore
+*.jks
+local.properties
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.tmp
