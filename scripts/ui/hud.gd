@@ -39,13 +39,13 @@ func _interact() -> void: player.interact()
 func _jump() -> void: Input.action_press("jump"); await get_tree().create_timer(0.12).timeout; Input.action_release("jump")
 func _crouch() -> void: player.is_crouching = not player.is_crouching
 func _craft() -> void:
-    var ok := player.craft("campfire")
+    var ok: bool = player.craft("campfire")
     message.text = "Campfire crafted" if ok else "Need 8 wood + 4 stone"
 func _craft_wall() -> void:
-    var ok := player.craft("wall")
+    var ok: bool = player.craft("wall")
     message.text = "Wall crafted" if ok else "Need 10 wood"
 func _craft_axe() -> void:
-    var ok := player.craft("stone_axe")
+    var ok: bool = player.craft("stone_axe")
     message.text = "Stone axe crafted" if ok else "Need 5 wood + 8 stone"
 func _build() -> void:
     player.place_building("wall")
@@ -69,7 +69,7 @@ func _input(event: InputEvent) -> void:
             player.joystick = Vector2.ZERO
     elif event is InputEventScreenDrag:
         if event.index == move_touch:
-            var delta := (event.position - move_anchor) / 75.0
-            player.joystick = Vector2(clampf(delta.x,-1,1), clampf(delta.y,-1,1))
+            var drag_delta: Vector2 = (event.position - move_anchor) / 75.0
+            player.joystick = Vector2(clampf(drag_delta.x,-1,1), clampf(drag_delta.y,-1,1))
         elif event.position.x > get_viewport().size.x * 0.42:
             player.touch_look += event.relative
