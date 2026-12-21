@@ -3,50 +3,136 @@ extends Node3D
 const ResourceNode = preload("res://scripts/world/resource_node.gd")
 var rng := RandomNumberGenerator.new()
 
-func build(root: Node) -> void:
+func build() -> void:
     rng.randomize()
-    _ground()
-    _water()
-    for i in range(90):
-        var x := rng.randf_range(-85, 85); var z := rng.randf_range(-85, 85)
-        if Vector2(x,z).length() < 8: continue
-        _resource(Vector3(x, 0, z), "wood" if i % 3 != 0 else "stone")
-    for i in range(24):
-        var x := rng.randf_range(-75,75); var z := rng.randf_range(-75,75)
-        _tree(Vector3(x,0,z))
-    _ruin(Vector3(24,0,-18))
-    _ruin(Vector3(-32,0,36))
+    _create_ground()
+    _create_water()
+    _create_forest()
+    _create_rocks()
+    _create_ruins()
 
-func _mat(color: Color, rough := 0.9) -> StandardMaterial3D:
-    var m := StandardMaterial3D.new(); m.albedo_color = color; m.roughness = rough; return m
+func _material(color: Color, roughness: float = 0.9) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = roughness
+    return material
 
-func _ground() -> void:
-    var body := StaticBody3D.new(); add_child(body)
-    var mesh := MeshInstance3D.new(); var plane := PlaneMesh.new(); plane.size = Vector2(220,220); mesh.mesh = plane
-    mesh.material_override = _mat(Color(0.19,0.29,0.18)); body.add_child(mesh)
-    var col := CollisionShape3D.new(); var shape := BoxShape3D.new(); shape.size = Vector3(220,0.2,220); col.shape = shape; col.position.y = -0.1; body.add_child(col)
+func _create_ground() -> void:
+    var ground := StaticBody3D.new()
+    ground.name = "Ground"
+    add_child(ground)
+    var mesh_instance := MeshInstance3D.new()
+    var plane := PlaneMesh.new()
+    plane.size = Vector2(220.0, 220.0)
+    plane.subdivide_width = 32
+    plane.subdivide_depth = 32
+    mesh_instance.mesh = plane
+    mesh_instance.material_override = _material(Color(0.20, 0.29, 0.17))
+    ground.add_child(mesh_instance)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = Vector3(220.0, 0.5, 220.0)
+    collision.shape = shape
+    collision.position.y = -0.25
+    ground.add_child(collision)
 
-func _water() -> void:
-    var water := MeshInstance3D.new(); var plane := PlaneMesh.new(); plane.size = Vector2(30,18); water.mesh = plane
-    water.position = Vector3(48,0.08,22)
-    var m := StandardMaterial3D.new(); m.albedo_color = Color(0.08,0.29,0.38,0.78); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.metallic = 0.35; m.roughness = 0.12
-    water.material_override = m; add_child(water)
+func _create_water() -> void:
+    var water := MeshInstance3D.new()
+    var plane := PlaneMesh.new()
+    plane.size = Vector2(34.0, 22.0)
+    water.mesh = plane
+    water.position = Vector3(48.0, 0.04, 22.0)
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.035, 0.19, 0.25, 0.78)
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    material.metallic = 0.25
+    material.roughness = 0.18
+    water.material_override = material
+    add_child(water)
 
-func _resource(pos: Vector3, kind: String) -> void:
-    var node := ResourceNode.new(); node.resource_type = kind; node.amount = 18 if kind == "wood" else 12; add_child(node); node.position = pos
-    var mesh := MeshInstance3D.new()
-    if kind == "wood":
-        var cylinder := CylinderMesh.new(); cylinder.top_radius = 0.65; cylinder.bottom_radius = 0.8; cylinder.height = 2.2; mesh.mesh = cylinder; mesh.position.y = 1.1; mesh.material_override = _mat(Color(0.28,0.18,0.1))
-    else:
-        var rock := SphereMesh.new(); rock.radius = 0.9; rock.height = 1.5; mesh.mesh = rock; mesh.position.y = 0.65; mesh.scale = Vector3(1.2,0.8,1.0); mesh.material_override = _mat(Color(0.34,0.36,0.37))
-    node.add_child(mesh)
-    var col := CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = 1.0; col.shape = s; col.position.y = 0.8; node.add_child(col)
+func _create_forest() -> void:
+    for index in range(72):
+        var x := rng.randf_range(-92.0, 92.0)
+        var z := rng.randf_range(-92.0, 92.0)
+        if Vector2(x, z).length() < 11.0 or Vector2(x - 48.0, z - 22.0).length() < 20.0:
+            continue
+        _create_tree(Vector3(x, 0.0, z))
 
-func _tree(pos: Vector3) -> void:
-    var tree := Node3D.new(); add_child(tree); tree.position = pos
-    var trunk := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius=0.16; c.bottom_radius=0.28; c.height=3.0; trunk.mesh=c; trunk.position.y=1.5; trunk.material_override=_mat(Color(0.24,0.14,0.08)); tree.add_child(trunk)
-    var crown := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius=1.35; s.height=2.8; crown.mesh=s; crown.position.y=3.6; crown.material_override=_mat(Color(0.12,0.27,0.13)); tree.add_child(crown)
+func _create_tree(position_3d: Vector3) -> void:
+    var tree := ResourceNode.new()
+    tree.resource_type = "wood"
+    tree.amount = 18
+    tree.position = position_3d
+    add_child(tree)
 
-func _ruin(pos: Vector3) -> void:
-    for i in range(4):
-        var wall := MeshInstance3D.new(); var b := BoxMesh.new(); b.size=Vector3(5,2.5,0.25); wall.mesh=b; wall.position=pos+Vector3((i%2)*2.5-1.25,1.25,(i/2)*2.5-1.25); wall.material_override=_mat(Color(0.31,0.32,0.29)); add_child(wall)
+    var trunk := MeshInstance3D.new()
+    var trunk_mesh := CylinderMesh.new()
+    trunk_mesh.top_radius = 0.18
+    trunk_mesh.bottom_radius = 0.3
+    trunk_mesh.height = 2.8
+    trunk.mesh = trunk_mesh
+    trunk.position.y = 1.4
+    trunk.material_override = _material(Color(0.25, 0.15, 0.08))
+    tree.add_child(trunk)
+
+    var crown := MeshInstance3D.new()
+    var crown_mesh := SphereMesh.new()
+    crown_mesh.radius = 1.35
+    crown_mesh.height = 2.6
+    crown.mesh = crown_mesh
+    crown.position.y = 3.35
+    crown.material_override = _material(Color(0.12, 0.25, 0.11))
+    tree.add_child(crown)
+
+    var collision := CollisionShape3D.new()
+    var sphere := SphereShape3D.new()
+    sphere.radius = 1.15
+    collision.shape = sphere
+    collision.position.y = 1.6
+    tree.add_child(collision)
+
+func _create_rocks() -> void:
+    for index in range(38):
+        var x := rng.randf_range(-95.0, 95.0)
+        var z := rng.randf_range(-95.0, 95.0)
+        if Vector2(x, z).length() < 9.0:
+            continue
+        var rock_node := ResourceNode.new()
+        rock_node.resource_type = "stone"
+        rock_node.amount = 14
+        rock_node.position = Vector3(x, 0.0, z)
+        add_child(rock_node)
+
+        var rock := MeshInstance3D.new()
+        var rock_mesh := SphereMesh.new()
+        rock_mesh.radius = rng.randf_range(0.65, 1.05)
+        rock_mesh.height = 1.35
+        rock.mesh = rock_mesh
+        rock.scale = Vector3(1.3, 0.8, 1.0)
+        rock.position.y = 0.58
+        rock.material_override = _material(Color(0.34, 0.36, 0.37))
+        rock_node.add_child(rock)
+
+        var collision := CollisionShape3D.new()
+        var shape := SphereShape3D.new()
+        shape.radius = 1.0
+        collision.shape = shape
+        collision.position.y = 0.65
+        rock_node.add_child(collision)
+
+func _create_ruins() -> void:
+    _ruin(Vector3(24.0, 0.0, -18.0))
+    _ruin(Vector3(-32.0, 0.0, 36.0))
+
+func _ruin(origin: Vector3) -> void:
+    var ruins := Node3D.new()
+    ruins.position = origin
+    add_child(ruins)
+    for index in range(4):
+        var wall := MeshInstance3D.new()
+        var box := BoxMesh.new()
+        box.size = Vector3(5.0, 2.6, 0.3)
+        wall.mesh = box
+        wall.position = Vector3((index % 2) * 2.5 - 1.25, 1.3, (index / 2) * 2.5 - 1.25)
+        wall.material_override = _material(Color(0.31, 0.32, 0.29))
+        ruins.add_child(wall)

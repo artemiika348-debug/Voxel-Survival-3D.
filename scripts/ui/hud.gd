@@ -1,75 +1,127 @@
 extends CanvasLayer
 
 var player: Node
-var stats: Label
+var stats_label: Label
 var inventory_label: Label
-var message: Label
-var move_origin := Vector2.ZERO
-var look_last := Vector2.ZERO
-var move_touch := -1
+var message_label: Label
+var move_touch_index := -1
 var move_anchor := Vector2.ZERO
-var moving := false
+var look_touch_index := -1
+var last_look_position := Vector2.ZERO
 
 func _ready() -> void:
-    var root := Control.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); add_child(root)
-    stats = Label.new(); stats.position=Vector2(24,20); stats.add_theme_font_size_override("font_size",20); root.add_child(stats)
-    inventory_label = Label.new(); inventory_label.position=Vector2(24,92); inventory_label.add_theme_font_size_override("font_size",16); root.add_child(inventory_label)
-    message = Label.new(); message.position=Vector2(24,150); message.add_theme_color_override("font_color",Color(1,0.85,0.45)); root.add_child(message)
-    _button(root,"USE",Vector2(-150,-150),Vector2(110,60),_interact)
-    _button(root,"JUMP",Vector2(-150,-75),Vector2(110,60),_jump)
-    _button(root,"CROUCH",Vector2(-280,-75),Vector2(110,60),_crouch)
-    _button(root,"CAMPFIRE",Vector2(-150,-225),Vector2(110,60),_craft)
-    _button(root,"WALL",Vector2(-280,-225),Vector2(110,60),_craft_wall)
-    _button(root,"AXE",Vector2(-410,-225),Vector2(110,60),_craft_axe)
-    _button(root,"BUILD",Vector2(-410,-150),Vector2(110,60),_build)
-    _button(root,"SAVE",Vector2(24,-80),Vector2(100,50),_save)
-    _button(root,"BAG",Vector2(24,-140),Vector2(100,50),_inventory)
+    var root := Control.new()
+    root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    root.mouse_filter = Control.MOUSE_FILTER_PASS
+    add_child(root)
 
-func bind_player(p: Node) -> void: player = p
+    stats_label = _label(root, Vector2(22, 18), 19)
+    inventory_label = _label(root, Vector2(22, 52), 15)
+    message_label = _label(root, Vector2(22, 82), 16)
+    message_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.42))
+
+    _make_button(root, "USE", Vector2(-122, -142), Vector2(104, 54), _interact)
+    _make_button(root, "JUMP", Vector2(-122, -82), Vector2(104, 54), _jump)
+    _make_button(root, "RUN", Vector2(-238, -82), Vector2(104, 54), _toggle_run)
+    _make_button(root, "CROUCH", Vector2(-238, -142), Vector2(104, 54), _toggle_crouch)
+    _make_button(root, "FIRE", Vector2(-122, -202), Vector2(104, 54), _craft_fire)
+    _make_button(root, "WALL", Vector2(-238, -202), Vector2(104, 54), _craft_wall)
+    _make_button(root, "BUILD", Vector2(-354, -142), Vector2(104, 54), _build_wall)
+    _make_button(root, "EAT", Vector2(-354, -202), Vector2(104, 54), _eat)
+    _make_button(root, "SAVE", Vector2(18, -70), Vector2(92, 44), _save)
+
+func bind_player(value: Node) -> void:
+    player = value
 
 func _process(_delta: float) -> void:
-    if not player: return
-    stats.text = "HP %d   FOOD %d   WATER %d   STAMINA %d" % [player.health,player.hunger,player.thirst,player.stamina]
-    inventory_label.text = "WOOD %d   STONE %d   METAL %d   BERRIES %d" % [player.inventory.wood,player.inventory.stone,player.inventory.metal,player.inventory.berries]
+    if player == null:
+        return
+    stats_label.text = "HP %d   FOOD %d   WATER %d   STAMINA %d" % [
+        roundi(player.health), roundi(player.hunger), roundi(player.thirst), roundi(player.stamina)
+    ]
+    inventory_label.text = "WOOD %d   STONE %d   METAL %d   BERRIES %d" % [
+        player.inventory.wood, player.inventory.stone, player.inventory.metal, player.inventory.berries
+    ]
 
-func _button(parent: Control, title: String, offset: Vector2, size: Vector2, action: Callable) -> void:
-    var b := Button.new(); b.text=title; b.size=size; b.anchor_left=1; b.anchor_top=1; b.anchor_right=1; b.anchor_bottom=1; b.position=offset; b.add_theme_font_size_override("font_size",17); b.pressed.connect(action); parent.add_child(b)
+func _label(parent: Control, position_2d: Vector2, font_size: int) -> Label:
+    var label := Label.new()
+    label.position = position_2d
+    label.add_theme_font_size_override("font_size", font_size)
+    label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+    label.add_theme_constant_override("shadow_offset_x", 2)
+    label.add_theme_constant_override("shadow_offset_y", 2)
+    parent.add_child(label)
+    return label
 
-func _interact() -> void: player.interact()
-func _jump() -> void: Input.action_press("jump"); await get_tree().create_timer(0.12).timeout; Input.action_release("jump")
-func _crouch() -> void: player.is_crouching = not player.is_crouching
-func _craft() -> void:
-    var ok: bool = player.craft("campfire")
-    message.text = "Campfire crafted" if ok else "Need 8 wood + 4 stone"
-func _craft_wall() -> void:
-    var ok: bool = player.craft("wall")
-    message.text = "Wall crafted" if ok else "Need 10 wood"
-func _craft_axe() -> void:
-    var ok: bool = player.craft("stone_axe")
-    message.text = "Stone axe crafted" if ok else "Need 5 wood + 8 stone"
-func _build() -> void:
-    player.place_building("wall")
-    message.text = "Wall placed" if player.inventory.wall < 1 else "Need crafted wall (10 wood)"
-func _save() -> void:
-    get_tree().current_scene.save_game(); message.text="Progress saved"
-func _inventory() -> void: message.text = str(player.inventory)
+func _make_button(parent: Control, caption: String, offset: Vector2, button_size: Vector2, action: Callable) -> void:
+    var button := Button.new()
+    button.text = caption
+    button.size = button_size
+    button.anchor_left = 1.0
+    button.anchor_top = 1.0
+    button.anchor_right = 1.0
+    button.anchor_bottom = 1.0
+    button.position = offset
+    button.add_theme_font_size_override("font_size", 15)
+    button.modulate = Color(0.9, 0.95, 0.92, 0.92)
+    button.pressed.connect(action)
+    parent.add_child(button)
 
 func _input(event: InputEvent) -> void:
-    if not player: return
+    if player == null:
+        return
+    var viewport_size := get_viewport().get_visible_rect().size
     if event is InputEventScreenTouch:
         if event.pressed:
-            if event.position.x < get_viewport().size.x * 0.42 and move_touch == -1:
-                move_touch = event.index
+            if event.position.x < viewport_size.x * 0.43 and move_touch_index == -1:
+                move_touch_index = event.index
                 move_anchor = event.position
                 player.joystick = Vector2.ZERO
-            else:
-                look_last = event.position
-        elif event.index == move_touch:
-            move_touch = -1
-            player.joystick = Vector2.ZERO
+            elif event.position.x > viewport_size.x * 0.43:
+                look_touch_index = event.index
+                last_look_position = event.position
+        else:
+            if event.index == move_touch_index:
+                move_touch_index = -1
+                player.joystick = Vector2.ZERO
+            if event.index == look_touch_index:
+                look_touch_index = -1
     elif event is InputEventScreenDrag:
-        if event.index == move_touch:
-            var drag_delta: Vector2 = (event.position - move_anchor) / 75.0
-            player.joystick = Vector2(clampf(drag_delta.x,-1,1), clampf(drag_delta.y,-1,1))
-        elif event.position.x > get_viewport().size.x * 0.42:
-            player.touch_look += event.relative
+        if event.index == move_touch_index:
+            var offset := (event.position - move_anchor) / 72.0
+            player.joystick = Vector2(clampf(offset.x, -1.0, 1.0), clampf(offset.y, -1.0, 1.0))
+        elif event.index == look_touch_index:
+            player.look_delta += event.relative
+            last_look_position = event.position
+
+func _interact() -> void:
+    message_label.text = player.interact()
+
+func _jump() -> void:
+    Input.action_press("jump")
+    await get_tree().create_timer(0.12).timeout
+    Input.action_release("jump")
+
+func _toggle_run() -> void:
+    player.running = not player.running
+    message_label.text = "Run on" if player.running else "Run off"
+
+func _toggle_crouch() -> void:
+    player.crouching = not player.crouching
+    message_label.text = "Crouching" if player.crouching else "Standing"
+
+func _craft_fire() -> void:
+    message_label.text = "Campfire crafted" if player.craft("campfire") else "Need 8 wood + 4 stone"
+
+func _craft_wall() -> void:
+    message_label.text = "Wall crafted" if player.craft("wall") else "Need 10 wood"
+
+func _build_wall() -> void:
+    message_label.text = "Wall placed" if player.place_building("wall") else "Craft a wall first"
+
+func _eat() -> void:
+    message_label.text = "You ate berries" if player.eat_berries() else "No berries"
+
+func _save() -> void:
+    get_tree().current_scene.save_game()
+    message_label.text = "Game saved"
